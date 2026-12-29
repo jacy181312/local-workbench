@@ -1,0 +1,16 @@
+# Local runtime data and credentials
+数据/
+settings.json
+books/
+.env
+
+# Python and local database artifacts
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite
+*.sqlite3
+
+# Local backups and previews
+*.bak-*
+成品预览.png

@@ -1,0 +1,20 @@
+{
+  "newsBuiltins": [
+    "36kr",
+    "ithome",
+    "qbitai",
+    "oschina",
+    "sspai",
+    "infoq"
+  ],
+  "newsSources": "",
+  "newsKeywords": "AI, 人工智能, 大模型, 智能体, 开源, Python",
+  "newsExclude": "",
+  "newsMatch": "any",
+  "newsScope": "both",
+  "newsDays": 7,
+  "newsLimit": 18,
+  "newsPerSource": 5,
+  "newsAutoEnabled": false,
+  "newsAutoTime": "08:30"
+}
