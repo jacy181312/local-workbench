@@ -36,3 +36,36 @@ body[data-theme="dark"]{--wb-toast-ok-bg:#18372d;--wb-toast-bad-bg:#402421;--wb-
 #refreshBtn[aria-busy="true"]{opacity:.72;cursor:progress}
 @media(prefers-reduced-motion:reduce){.wb-toast,.wb-shortcut-dialog,#refreshBtn{transition:none!important}}
 @media(max-width:390px){.wb-toast-host{top:8px;left:8px;right:8px;max-width:none}.wb-toast{font-size:12px;padding:8px 10px}.wb-shortcut-dialog{width:calc(100vw - 16px);padding:12px}.wb-shortcut-list>div{flex-wrap:wrap;gap:4px}.side>div:has(#refreshBtn){flex-wrap:wrap}#refreshBtn,.wb-help-btn{flex:1 1 100px}}
+
+/* ---- UI Atlas 微交互层：语义化状态、克制的动效 ---- */
+:root{--wb-ease:cubic-bezier(.2,.8,.2,1)}
+.side nav{position:relative}
+.side nav button.on{border-left-color:transparent}
+#navIndicator{position:absolute;left:0;top:0;width:2px;height:18px;background:var(--accent);border-radius:2px;opacity:0;pointer-events:none;transition:transform .24s var(--wb-ease),height .24s var(--wb-ease),width .24s var(--wb-ease),opacity .18s ease}
+.wb-seg{position:relative;display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:5px;overflow:hidden;isolation:isolate;background:var(--card)}
+.wb-seg-thumb{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--ink);border-radius:4px;opacity:0;pointer-events:none;transition:transform .24s var(--wb-ease),width .24s var(--wb-ease),opacity .18s ease}
+.wb-seg .btn{position:relative;z-index:1;border:0;border-radius:0;padding:5px 11px;box-shadow:none;color:var(--ink);transition:color .18s ease}
+.wb-seg .btn+.btn::before{content:'';position:absolute;left:0;top:22%;bottom:22%;width:1px;background:var(--line);transition:opacity .18s ease}
+.wb-seg .btn[aria-pressed=true]{color:#fff}
+.wb-seg .btn[aria-pressed=true]::before,.wb-seg .btn[aria-pressed=true]+.btn::before{opacity:0}
+.btn{position:relative;overflow:hidden;isolation:isolate;transition:background .14s ease,border-color .14s ease,color .14s ease,transform .1s ease}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.blue::before,.btn.primary::before{content:'';position:absolute;inset:0;z-index:-1;background:rgba(255,255,255,.16);transform:scaleX(0);transform-origin:left center;transition:transform .24s var(--wb-ease)}
+.btn.blue:hover::before,.btn.blue:focus-visible::before,.btn.primary:hover::before,.btn.primary:focus-visible::before{transform:scaleX(1)}
+.wb-ripple{position:absolute;z-index:-1;border-radius:50%;pointer-events:none;background:currentColor;opacity:.14;transform:translate(-50%,-50%) scale(0);animation:wbRipple .38s ease-out forwards}
+@keyframes wbRipple{to{transform:translate(-50%,-50%) scale(2.4);opacity:0}}
+.book-card{transition:border-color .18s ease,transform .18s var(--wb-ease)}
+.book-card:hover,.book-card:focus-within{border-color:var(--accent);transform:translateY(-2px)}
+button.stat:hover .v{color:var(--accent)}
+.wb-toast-error{animation:wbShake .28s ease}
+@keyframes wbShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}55%{transform:translateX(3px)}80%{transform:translateX(-2px)}}
+.pageview.on #ovCards>section{animation:wbRise .3s var(--wb-ease) both}
+.pageview.on #ovCards>section:nth-child(2){animation-delay:.05s}
+.pageview.on #ovCards>section:nth-child(3){animation-delay:.1s}
+@keyframes wbRise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+body.theme-shift,body.theme-shift .side,body.theme-shift section,body.theme-shift .overview,body.theme-shift .book-card,body.theme-shift .fold,body.theme-shift .wb-seg{transition:background-color .22s ease,color .22s ease,border-color .22s ease}
+@media(max-width:900px){.side nav button{border-bottom:2px solid transparent}.side nav button.on{border-bottom-color:transparent}}
+@media(prefers-reduced-motion:reduce){
+  #navIndicator,.wb-seg-thumb,.btn,.btn.blue::before,.btn.primary::before,.book-card,.wb-toast-error,.pageview.on #ovCards>section,body.theme-shift,body.theme-shift *{animation:none!important;transition:none!important;transform:none!important}
+  .btn:active:not(:disabled){transform:none}
+}

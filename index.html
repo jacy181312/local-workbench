@@ -390,6 +390,7 @@
       <button type="button" data-page="token">Token</button>
       <button type="button" data-page="books">书架</button>
       <button type="button" data-page="vault">密钥库</button>
+      <span id="navIndicator" aria-hidden="true"></span>
     </nav>
     <div style="display:flex;gap:8px;margin-top:14px;padding:0 2px">
       <button class="btn" id="refreshBtn" style="flex:1">刷新数据</button>
@@ -550,12 +551,13 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <b id="schedMonthLabel" style="font-size:14px;font-weight:650">本月</b>
           <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-            <span role="group" aria-label="视图切换" style="display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden">
-              <button type="button" id="viewDayBtn" class="btn" style="border:0;border-radius:0;padding:5px 11px;box-shadow:none" aria-pressed="false">日</button>
-              <button type="button" id="viewMonthBtn" class="btn" style="border:0;border-radius:0;padding:5px 11px;box-shadow:none;border-left:1px solid var(--line)" aria-pressed="true">月</button>
-              <button type="button" id="viewWeekBtn" class="btn" style="border:0;border-radius:0;padding:5px 11px;box-shadow:none;border-left:1px solid var(--line)" aria-pressed="false">周</button>
-              <button type="button" id="viewYearBtn" class="btn" style="border:0;border-radius:0;padding:5px 11px;box-shadow:none;border-left:1px solid var(--line)" aria-pressed="false">年</button>
-              <button type="button" id="viewAgendaBtn" class="btn" style="border:0;border-radius:0;padding:5px 11px;box-shadow:none;border-left:1px solid var(--line)" aria-pressed="false">议程</button>
+            <span role="group" aria-label="视图切换" class="wb-seg" id="schedViewSeg">
+              <span class="wb-seg-thumb" aria-hidden="true"></span>
+              <button type="button" id="viewDayBtn" class="btn" aria-pressed="false">日</button>
+              <button type="button" id="viewMonthBtn" class="btn" aria-pressed="true">月</button>
+              <button type="button" id="viewWeekBtn" class="btn" aria-pressed="false">周</button>
+              <button type="button" id="viewYearBtn" class="btn" aria-pressed="false">年</button>
+              <button type="button" id="viewAgendaBtn" class="btn" aria-pressed="false">议程</button>
             </span>
             <button class="btn" id="schedPrevMonth">‹</button>
             <button class="btn" id="schedTodayBtn">今天</button>
@@ -570,7 +572,7 @@
         </div>
         <div id="schedPlanBar" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12px;color:var(--ink-2)"></div>
         <div class="cal-viewport">
-          <div id="schedDow" style="display:grid;grid-template-columns:repeat(7,1fr);margin-top:10px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;overflow:hidden;background:#fbfbfa;font-size:11px;color:var(--dim);font-weight:500;text-align:center"><span style="padding:6px 0;border-right:1px solid var(--line-soft)">一</span><span style="padding:6px 0;border-right:1px solid var(--line-soft)">二</span><span style="padding:6px 0;border-right:1px solid var(--line-soft)">三</span><span style="padding:6px 0;border-right:1px solid var(--line-soft)">四</span><span style="padding:6px 0;border-right:1px solid var(--line-soft)">五</span><span style="padding:6px 0;border-right:1px solid var(--line-soft)">六</span><span style="padding:6px 0">日</span></div>
+          <div id="schedDow" style="display:grid;grid-template-columns:repeat(7,1fr);margin-top:10px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;overflow:hidden;background:var(--sched-day-head);font-size:11px;color:var(--dim);font-weight:500;text-align:center"><span style="padding:6px 0;border-right:1px solid var(--line-soft)">一</span><span style="padding:6px 0;border-right:1px solid var(--line-soft)">二</span><span style="padding:6px 0;border-right:1px solid var(--line-soft)">三</span><span style="padding:6px 0;border-right:1px solid var(--line-soft)">四</span><span style="padding:6px 0;border-right:1px solid var(--line-soft)">五</span><span style="padding:6px 0;border-right:1px solid var(--line-soft)">六</span><span style="padding:6px 0">日</span></div>
           <div id="schedWeek"></div>
         </div>
 
@@ -660,15 +662,56 @@
   </section>
   </div>
   <style>
+    :root{
+      --sched-high-bg:#fff0ee;--sched-high-border:#e8aaa4;--sched-high-accent:#b42318;--sched-high-text:#75251e;
+      --sched-mid-bg:#e9f7ef;--sched-mid-border:#91cfae;--sched-mid-accent:#12805c;--sched-mid-text:#174b38;
+      --sched-low-bg:#edf3ff;--sched-low-border:#9eb9eb;--sched-low-accent:#365fba;--sched-low-text:#263f78;
+      --sched-done-bg:#f0f2f4;--sched-done-border:#b8c0c9;--sched-done-accent:#697684;--sched-done-text:#505b67;
+      --sched-day-bg:#fff;--sched-day-today:#f4faf7;--sched-day-past:#f3f5f3;--sched-day-head:#fbfbfa;--sched-span-bg:#fdfdfc;
+    }
+    body[data-theme="dark"]{
+      --sched-high-bg:#432827;--sched-high-border:#a8524b;--sched-high-accent:#ff8177;--sched-high-text:#ffe1dd;
+      --sched-mid-bg:#1d3a2e;--sched-mid-border:#397e5c;--sched-mid-accent:#59d49a;--sched-mid-text:#d7ffea;
+      --sched-low-bg:#24334f;--sched-low-border:#526fa8;--sched-low-accent:#91b5ff;--sched-low-text:#e1eaff;
+      --sched-done-bg:#2b3037;--sched-done-border:#555e69;--sched-done-accent:#a6b0bc;--sched-done-text:#d2d7dd;
+      --sched-day-bg:#171c20;--sched-day-today:#1b2923;--sched-day-past:#15191d;--sched-day-head:#1c2227;--sched-span-bg:#1a2024;
+    }
+    .wb-sched-event{box-sizing:border-box;background:var(--sched-mid-bg);border:1px solid var(--sched-mid-border);border-left:4px solid var(--sched-mid-accent);color:var(--sched-mid-text);transition:background .12s ease,border-color .12s ease,box-shadow .12s ease,filter .12s ease}
+    .wb-sched-event[data-priority="high"]{background:var(--sched-high-bg);border-color:var(--sched-high-border);border-left-color:var(--sched-high-accent);color:var(--sched-high-text)}
+    .wb-sched-event[data-priority="low"]{background:var(--sched-low-bg);border-color:var(--sched-low-border);border-left-color:var(--sched-low-accent);color:var(--sched-low-text)}
+    .wb-sched-event[data-done="true"]{background:var(--sched-done-bg);border-color:var(--sched-done-border);border-left-color:var(--sched-done-accent);color:var(--sched-done-text)}
+    .wb-sched-event:hover{filter:brightness(.97);box-shadow:0 1px 4px rgba(20,32,28,.16)}
+    body[data-theme="dark"] .wb-sched-event:hover{filter:brightness(1.13)}
+    .wb-sched-event:focus-visible,.wb-sched-event.is-selected{outline:2px solid var(--accent);outline-offset:1px;z-index:5!important}
+    .wb-sched-time-event{padding-right:28px!important;border-radius:5px!important;font-weight:550}
+    .wb-sched-time-event[data-ongoing="true"]{box-shadow:inset 0 0 0 1px var(--sched-mid-accent),0 1px 4px rgba(16,40,28,.16)}
+    .wb-sched-time-event[data-priority="high"][data-ongoing="true"]{box-shadow:inset 0 0 0 1px var(--sched-high-accent),0 1px 4px rgba(48,16,16,.2)}
+    .wb-sched-month-event{min-height:18px;padding:1px 5px!important;border-radius:4px!important;font-weight:550;cursor:pointer!important}
+    .wb-sched-span{border-radius:4px!important}
+    .wb-sched-allday{display:block;border-radius:4px;padding:2px 5px;margin-bottom:3px;font-weight:550;cursor:pointer!important}
+    .wb-sched-event[data-done="true"] .wb-sched-event-title{text-decoration:line-through;opacity:.88}
+    .wb-sched-event[data-ongoing="true"] .wb-sched-event-title{font-weight:700}
     #schedGrid>div{min-width:0;overflow-wrap:anywhere}
     .cal-viewport{overflow-x:auto;overscroll-behavior-x:contain}
     .cal-viewport[data-view=month]>*{min-width:490px}
     .cal-viewport[data-view=week] #schedWeek{min-width:556px}
-    .wb-time-resize-handle{position:absolute;right:1px;top:50%;width:9px;height:24px;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;border:1px solid color-mix(in srgb,var(--accent) 58%,transparent);border-radius:3px;background:color-mix(in srgb,var(--card) 76%,var(--accent-soft));cursor:ns-resize;z-index:4;opacity:.72;transition:opacity .15s ease,background .15s ease}
-    .wb-time-resize-handle:hover{opacity:1;background:var(--accent-soft)}
-    .wb-time-resize-handle i,.wb-time-resize-handle i:before,.wb-time-resize-handle i:after{display:block;width:3px;height:3px;border-radius:50%;background:var(--accent);content:""}
-    .wb-time-resize-handle i{position:relative}.wb-time-resize-handle i:before{position:absolute;top:-5px}.wb-time-resize-handle i:after{position:absolute;top:5px}
-    body[data-theme="dark"] .wb-time-resize-handle{border-color:var(--accent);background:#19362d}
+    .wb-time-resize-handle{position:absolute;right:0;top:50%;width:22px;height:34px;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.78);border-right:0;border-radius:8px 0 0 8px;background:var(--accent);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.28);cursor:ns-resize;z-index:6;opacity:1;touch-action:none;user-select:none;-webkit-user-select:none;transition:background .12s ease,box-shadow .12s ease}
+    .wb-time-resize-handle::after{content:"↕";font:700 16px/1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+    .wb-time-resize-handle:hover,.wb-time-resize-handle:active{background:#08784f;box-shadow:0 0 0 2px rgba(255,255,255,.8),0 2px 6px rgba(0,0,0,.3)}
+    .wb-time-resize-handle:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+    body[data-theme="dark"] .wb-time-resize-handle{border-color:#d7f7e8;background:#16845c;color:#fff}
+    .wb-time-resize-active{outline:2px solid var(--accent);outline-offset:1px;z-index:8!important}
+    .wb-time-resize-preview{position:fixed;z-index:9999;pointer-events:none;padding:5px 8px;border-radius:5px;background:#10271f;color:#fff;border:1px solid #70d9ad;box-shadow:0 3px 12px rgba(0,0,0,.3);font:600 12px/1.3 var(--mono);white-space:nowrap}
+    .wb-sched-span,.wb-sched-allday,.wb-sched-month-event{position:relative}
+    .wb-sched-date-resizable{padding-left:17px!important;padding-right:17px!important}
+    .wb-span-resize-handle{position:absolute;top:0;bottom:0;width:14px;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;border:1px solid rgba(255,255,255,.82);opacity:1;cursor:ew-resize;z-index:7;touch-action:none;user-select:none;-webkit-user-select:none;transition:background .12s ease,box-shadow .12s ease}
+    .wb-span-resize-handle::after{content:"↔";font:700 11px/1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35);pointer-events:none}
+    .wb-span-resize-handle[data-resize="span-start"]{left:0;border-left:0;border-radius:3px 0 0 3px}
+    .wb-span-resize-handle[data-resize="span-end"]{right:0;border-right:0;border-radius:0 3px 3px 0}
+    .wb-span-resize-handle:hover,.wb-span-resize-handle:active{background:#08784f;box-shadow:0 0 0 2px rgba(255,255,255,.8)}
+    .wb-span-resize-handle:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+    body[data-theme="dark"] .wb-span-resize-handle{border-color:#d7f7e8;background:#16845c;color:#fff}
+    .wb-span-preview-cell{box-shadow:inset 0 0 0 2px var(--accent);background:var(--sched-day-today)!important}
     .backlog{container-type:inline-size}
     .backlog-row{display:grid;grid-template-columns:minmax(0,1fr) 90px 90px 96px;gap:6px;align-items:center}
     .backlog-row>*{min-width:0}
@@ -940,6 +983,48 @@
     return fmt(n);
   }
   function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // ---- UI Atlas 微交互：滑动指示条 / 分段控件 / 点击涟漪 ----
+  function updateNavIndicator(){
+    const ind = $('#navIndicator'), active = $('#sideNav button[data-page].on');
+    if (!ind || !active) return;
+    const mobile = window.matchMedia('(max-width:900px)').matches;
+    if (mobile) {
+      ind.style.height = '2px';
+      ind.style.width = Math.max(16, active.offsetWidth) + 'px';
+      ind.style.transform = 'translate(' + active.offsetLeft + 'px,0)';
+    } else {
+      ind.style.width = '2px';
+      ind.style.height = Math.max(16, active.offsetHeight - 10) + 'px';
+      ind.style.transform = 'translate(0,' + (active.offsetTop + 5) + 'px)';
+    }
+    ind.style.opacity = '1';
+  }
+  function updateSegThumb(){
+    const seg = $('#schedViewSeg'), active = seg?.querySelector('.btn[aria-pressed="true"]'), thumb = seg?.querySelector('.wb-seg-thumb');
+    if (!seg || !active || !thumb) return;
+    thumb.style.width = active.offsetWidth + 'px';
+    thumb.style.transform = 'translateX(' + (active.offsetLeft - seg.clientLeft) + 'px)';
+    thumb.style.opacity = '1';
+  }
+  document.addEventListener('pointerdown', (e)=>{
+    if (window.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    const btn = e.target.closest?.('button.btn');
+    if (!btn || btn.disabled || btn.closest('#gate')) return;
+    const size = Math.max(btn.clientWidth, btn.clientHeight, 32);
+    const ripple = document.createElement('span');
+    ripple.className = 'wb-ripple';
+    ripple.setAttribute('aria-hidden','true');
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = (e.clientX - btn.getBoundingClientRect().left) + 'px';
+    ripple.style.top = (e.clientY - btn.getBoundingClientRect().top) + 'px';
+    btn.appendChild(ripple);
+    ripple.addEventListener('animationend', ()=>ripple.remove(), {once:true});
+    setTimeout(()=>ripple.remove(), 600);
+  });
+  window.addEventListener('resize', ()=>{ updateNavIndicator(); updateSegThumb(); });
+  window.addEventListener('load', ()=>{ updateNavIndicator(); updateSegThumb(); });
+  setTimeout(()=>{ updateNavIndicator(); updateSegThumb(); }, 60);
 
   let DATA = null, dataError = '', lastDataOkAt = 0;
   async function loadData(){
@@ -1670,16 +1755,11 @@
   let schedPickTime = ''; // 空白时段拖选的开始（HH:MM）
   let schedPickEnd = ''; // 拖选的结束（HH:MM）
   let schedPickDate = '';
-  function evColor(e){
-    if (e.done) return '#98a2b3';
-    if (e.priority === 'high') return 'var(--bad)';
-    return 'var(--accent)';
-  }
-  function evBg(e){
-    if (e.done) return '#f4f5f4';
-    if (e.priority === 'high') return '#fef3f2';
-    return '#f3f8f6';
-  }
+  function schedPriority(e){ return e.done ? 'done' : (e.priority === 'high' ? 'high' : (e.priority === 'low' ? 'low' : 'mid')); }
+  function evColor(e){ return 'var(--sched-' + schedPriority(e) + '-accent)'; }
+  function evBg(e){ return 'var(--sched-' + schedPriority(e) + '-bg)'; }
+  function schedEventClass(e, extra=''){ return 'wb-sched-event wb-sched-event-' + schedPriority(e) + (e.done?' is-done':'') + (extra?' '+extra:''); }
+  const spanResizeHandle = (kind)=> '<span class="wb-span-resize-handle" data-resize="'+kind+'" draggable="false" title="拖动侧边绿色拉条调整覆盖日期" aria-label="拖动侧边绿色拉条调整覆盖日期"></span>';
   function evSorted(list){
     return list.slice().sort((a,b)=>{
       if (!!a.done !== !!b.done) return a.done ? 1 : -1;
@@ -1761,11 +1841,9 @@
     const vMap = { day: '#viewDayBtn', month: '#viewMonthBtn', week: '#viewWeekBtn', year: '#viewYearBtn', agenda: '#viewAgendaBtn' };
     Object.keys(vMap).forEach(k=>{
       const b = $(vMap[k]); if (!b) return;
-      const on = schedViewMode === k;
-      b.setAttribute('aria-pressed', String(on));
-      b.style.background = on ? 'var(--ink)' : '#fff';
-      b.style.color = on ? '#fff' : 'var(--ink)';
+      b.setAttribute('aria-pressed', String(schedViewMode === k));
     });
+    updateSegThumb();
     const dowEl = $('#schedDow'); if (dowEl) dowEl.style.display = schedViewMode === 'month' ? 'grid' : 'none';
     weekEl.parentElement.dataset.view = schedViewMode;
 
@@ -1940,10 +2018,7 @@
       const singles = all.filter(e=>!isSpan(e));
       const spans = all.filter(isSpan);
       const byDate = {}; singles.forEach(e=>{ (byDate[e.date] = byDate[e.date] || []).push(e); });
-      const evColor = (e)=> e.done ? '#98a2b3' : (e.priority === 'high' ? 'var(--bad)' : 'var(--accent)');
-      const evBg = (e)=> e.done ? '#f4f5f4' : (e.priority === 'high' ? '#fef3f2' : '#e8f6f0');
-
-      const layoutWeek = (days)=>{
+       const layoutWeek = (days)=>{
         const cand = spans.filter(sp=>{ const r = spanOf(sp); return r.e >= days[0] && r.s <= days[6]; })
           .map(sp=>{ const r = spanOf(sp); let c0 = days.indexOf(r.s); let c1 = days.indexOf(r.e);
             if (c0 < 0) c0 = (r.s < days[0]) ? 0 : 6; if (c1 < 0) c1 = (r.e > days[6]) ? 6 : 0;
@@ -1971,7 +2046,7 @@
           const expanded = schedExpandDay === ds;
           const show = expanded ? list : list.slice(0, 3);
           const more = expanded ? 0 : list.length - show.length;
-          mh += '<div data-day="'+ds+'" data-drop-day="'+ds+'" style="position:relative;min-height:104px;padding:5px 6px 5px;padding-top:'+padTop+'px;cursor:pointer;background:'+(isS?'#f4faf7':'#fff')+';border-right:'+(di<6?'1px solid var(--line-soft)':'0')+';border-top:0;'+(isS?'box-shadow:inset 0 0 0 1.5px var(--accent);':'')+'">'
+          mh += '<div data-day="'+ds+'" data-drop-day="'+ds+'" style="position:relative;min-height:104px;padding:5px 6px 5px;padding-top:'+padTop+'px;cursor:pointer;background:'+(isS?'var(--sched-day-today)':'var(--sched-day-bg)')+';border-right:'+(di<6?'1px solid var(--line-soft)':'0')+';border-top:0;'+(isS?'box-shadow:inset 0 0 0 1.5px var(--accent);':'')+'">'
             + '<div style="position:absolute;top:6px;left:7px;right:7px;display:flex;justify-content:space-between;align-items:baseline;gap:4px">'
             +   (isT ? '<span style="font-family:var(--mono);font-size:11px;font-weight:600;color:#fff;background:var(--accent);border-radius:999px;min-width:18px;height:18px;line-height:18px;text-align:center;padding:0 5px;display:inline-block">'+Number(ds.slice(8))+'</span>'
                      : '<span style="font-family:var(--mono);font-size:11px;color:'+(inMonth?'var(--ink-2)':'var(--dim)')+'">'+Number(ds.slice(8))+'</span>')
@@ -1979,9 +2054,12 @@
             + '</div>'
             + '<div class="day-ev-list'+(expanded?' expanded':'')+'">' + show.map(e=>{
                 const ongoing = isOngoing(e, todayStr);
-                return '<button type="button" data-ev="'+esc(e.id||'')+'" data-ev-date="'+ds+'" draggable="true" data-drag-ev="'+esc(e.id||'')+'" title="'+esc(e.title)+'" style="display:flex;align-items:center;gap:5px;width:100%;text-align:left;border:0;background:'+(schedSelEv===e.id?'var(--accent-soft)':'transparent')+';border-radius:3px;padding:1px 2px;margin:0 0 1px;font:inherit;font-size:11px;line-height:1.5;color:'+(e.done?'var(--dim)':'var(--ink-2)')+';cursor:grab;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;'+(e.done?'text-decoration:line-through;':'')+(ongoing?'color:var(--accent);font-weight:600;':'')+'">'
+                const canSpan = !e.repeat;
+                return '<button type="button" class="'+schedEventClass(e,'wb-sched-month-event')+(canSpan?' wb-sched-date-resizable':'')+(schedSelEv===e.id?' is-selected':'')+(ongoing?' is-ongoing':'')+'" data-priority="'+schedPriority(e)+'" data-done="'+String(!!e.done)+'" data-ongoing="'+String(ongoing)+'" data-ev="'+esc(e.id||'')+'" data-ev-date="'+ds+'" data-span="'+esc(e.id||'')+'" data-sd="'+esc(ds)+'" data-ed="'+esc(ds)+'" draggable="true" data-drag-ev="'+esc(e.id||'')+'" title="'+esc(e.title+(canSpan?'（拖动两侧绿色拉条调整覆盖日期）':''))+'" style="display:flex;align-items:center;gap:5px;width:100%;text-align:left;padding:1px 5px;margin:0 0 2px;font:inherit;font-size:11px;line-height:1.5;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">'
+                  + (canSpan ? spanResizeHandle('span-start') : '')
                   + '<i style="flex:0 0 auto;width:5px;height:5px;border-radius:999px;background:'+evColor(e)+'"></i>'
-                  + '<span style="overflow:hidden;text-overflow:ellipsis">'+(e.start?esc(e.start)+' ':'')+esc(e.title)+'</span></button>';
+                  + '<span class="wb-sched-event-title" style="overflow:hidden;text-overflow:ellipsis">'+(e.start?esc(e.start)+' ':'')+esc(e.title)+'</span>'
+                  + (canSpan ? spanResizeHandle('span-end') : '') + '</button>';
               }).join('') + '</div>'
             + (more>0 ? '<button type="button" data-expand-day="'+ds+'" style="border:0;background:none;padding:0 2px;font:inherit;font-size:10.5px;color:var(--accent);cursor:pointer">+'+more+' 展开</button>' : '')
             + (expanded && list.length>3 ? '<button type="button" data-collapse-day="1" style="border:0;background:none;padding:0 2px;font:inherit;font-size:10.5px;color:var(--dim);cursor:pointer">收起</button>' : '')
@@ -1990,10 +2068,11 @@
         bars.forEach(b=>{
           const w = (b.c1 - b.c0 + 1) * 100 / 7;
           const clipL = spanOf(b.ev).s < days[0], clipR = spanOf(b.ev).e > days[6];
-          mh += '<div draggable="true" data-drag-ev="'+esc(b.ev.id||'')+'" data-ev="'+esc(b.ev.id||'')+'" data-ev-date="'+esc(schedSelDate)+'" title="'+esc(b.ev.title)+'（'+esc(spanOf(b.ev).s)+' → '+esc(spanOf(b.ev).e)+'）" style="position:absolute;top:'+(26 + b.lane*19)+'px;left:calc('+(b.c0*100/7)+'% + 3px);width:calc('+w+'% - 6px);height:17px;display:flex;align-items:center;gap:4px;padding:0 5px;background:'+evBg(b.ev)+';border-left:3px solid '+evColor(b.ev)+';border-radius:'+(clipL?'0':'3px')+' '+(clipR?'0':'3px')+' '+(clipR?'0':'3px')+' '+(clipL?'0':'3px')+';font-size:10.5px;line-height:17px;color:'+(b.ev.done?'var(--dim)':'var(--ink-2)')+';cursor:grab;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;z-index:2;'+(b.ev.done?'text-decoration:line-through;':'')+'">'
-            + (clipL?'':'<span data-resize="span-start" style="position:absolute;left:0;top:0;bottom:0;width:6px;cursor:ew-resize"></span>')
-            + esc(b.ev.title)
-            + (clipR?'':'<span data-resize="span-end" style="position:absolute;right:0;top:0;bottom:0;width:6px;cursor:ew-resize"></span>') + '</div>';
+          const canSpan = !b.ev.repeat;
+          mh += '<div class="'+schedEventClass(b.ev,'wb-sched-span')+(canSpan?' wb-sched-date-resizable':'')+'" data-priority="'+schedPriority(b.ev)+'" data-done="'+String(!!b.ev.done)+'" draggable="true" data-drag-ev="'+esc(b.ev.id||'')+'" data-ev="'+esc(b.ev.id||'')+'" data-ev-date="'+esc(schedSelDate)+'" data-span="'+esc(b.ev.id||'')+'" data-sd="'+esc(spanOf(b.ev).s)+'" data-ed="'+esc(spanOf(b.ev).e)+'" title="'+esc(b.ev.title)+'（'+esc(spanOf(b.ev).s)+' → '+esc(spanOf(b.ev).e)+(canSpan?'，拖动两侧绿色拉条调整覆盖日期':'')+'）" style="position:absolute;top:'+(26 + b.lane*19)+'px;left:calc('+(b.c0*100/7)+'% + 3px);width:calc('+w+'% - 6px);height:19px;display:flex;align-items:center;gap:4px;padding:0 7px;font-size:10.5px;line-height:17px;cursor:grab;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;z-index:2;border-radius:'+(clipL?'0':'4px')+' '+(clipR?'0':'4px')+' '+(clipR?'0':'4px')+' '+(clipL?'0':'4px')+'">'
+            + (canSpan && !clipL ? spanResizeHandle('span-start') : '')
+            + '<span class="wb-sched-event-title">'+esc(b.ev.title)+'</span>'
+            + (canSpan && !clipR ? spanResizeHandle('span-end') : '') + '</div>';
         });
         mh += '</div>';
       });
@@ -2014,9 +2093,7 @@
       const toMin = (t)=>{ const [a,b] = String(t||'').split(':').map(Number); return (a||0)*60 + (b||0); };
       const nowD = new Date(), nowMin = nowD.getHours()*60 + nowD.getMinutes();
       const clampT = (t)=> Math.max(H0*60, Math.min(H1*60, t));
-      const evColor = (e)=> e.done ? '#98a2b3' : (e.priority === 'high' ? 'var(--bad)' : 'var(--accent)');
-      const evBg = (e)=> e.done ? '#f4f5f4' : (e.priority === 'high' ? '#fef3f2' : '#e8f6f0');
-      const sep = '1px solid var(--line)';
+       const sep = '1px solid var(--line)';
 
       const layoutDay = (ds)=>{
         const timed = dayEvents(all, ds).filter(e=> e.start && !isSpan(e));
@@ -2034,14 +2111,14 @@
 
       let wh = '<div style="border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--card)">';
       // 表头
-      wh += '<div style="display:grid;grid-template-columns:52px repeat(' + N + ',1fr);background:#fbfbfa;border-bottom:1px solid var(--line)">';
+       wh += '<div style="display:grid;grid-template-columns:52px repeat(' + N + ',1fr);background:var(--sched-day-head);border-bottom:1px solid var(--line)">';
       wh += '<span></span>';
       days.forEach((ds, i)=>{
         const isT = ds===todayStr, isS = ds===schedSelDate, past = ds < todayStr;
         const dayEv = dayEvents(all, ds);
         let mins = dayEv.reduce((m,e)=> m + (Number(e.estimate) || (e.start && e.end ? Math.max(0, toMin(e.end)-toMin(e.start)) : 0)), 0);
         const pct = Math.min(100, Math.round(mins / 480 * 100));
-        wh += '<button type="button" data-day="'+ds+'" data-drop-day="'+ds+'" style="border:0;border-left:'+sep+';border-bottom:2px solid '+(isS?'var(--accent)':'transparent')+';background:'+(isT?'#f4faf7':'transparent')+';padding:7px 5px 5px;cursor:pointer;font:inherit;text-align:center;color:var(--ink);opacity:'+(past?0.55:1)+'">'
+         wh += '<button type="button" data-day="'+ds+'" data-drop-day="'+ds+'" style="border:0;border-left:'+sep+';border-bottom:2px solid '+(isS?'var(--accent)':'transparent')+';background:'+(isT?'var(--sched-day-today)':'transparent')+';padding:7px 5px 5px;cursor:pointer;font:inherit;text-align:center;color:var(--ink);opacity:1">'
           + '<div style="font-size:10.5px;color:var(--dim)">周'+wksCN[isDay ? (selD.getDay()+6)%7 : i]+'</div>'
           + '<div style="margin-top:2px;font-family:var(--mono);font-size:12px;font-weight:'+(isT?'600':'500')+'">'
           + (isT?'<span style="display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:999px;background:var(--accent);color:#fff;padding:0 4px">'+Number(ds.slice(8))+'</span>':Number(ds.slice(8)))
@@ -2060,25 +2137,33 @@
         const lanes = [];
         bars.forEach(b=>{ let L=0; while (lanes[L] && lanes[L].some(x=> !(b.c1 < x.c0 || b.c0 > x.c1))) L++; (lanes[L]=lanes[L]||[]).push(b); b.lane=L; });
         const laneCount = lanes.length;
-        wh += '<div style="position:relative;display:grid;grid-template-columns:52px repeat(' + N + ',1fr);border-bottom:1px solid var(--line-soft);background:#fdfdfc;height:'+(8+laneCount*19)+'px">';
+         wh += '<div style="position:relative;display:grid;grid-template-columns:52px repeat(' + N + ',1fr);border-bottom:1px solid var(--line-soft);background:var(--sched-span-bg);height:'+(8+laneCount*22)+'px">';
         wh += '<span style="font-size:10px;color:var(--dim);text-align:right;padding:5px 6px 0 0">跨天</span>';
         days.forEach((ds,i)=>{ wh += '<div data-drop-day="'+ds+'" style="border-left:'+sep+'"></div>'; });
         bars.forEach(b=>{
-          wh += '<div draggable="true" data-drag-ev="'+esc(b.ev.id||'')+'" data-ev="'+esc(b.ev.id||'')+'" data-ev-date="'+esc(schedSelDate)+'" title="'+esc(b.ev.title)+'" style="position:absolute;top:'+(4+b.lane*19)+'px;left:calc(52px + '+(b.c0*100/N)+'% - '+(b.c0*52/N)+'px + 3px);width:calc('+((b.c1-b.c0+1)*100/N)+'% - '+(52*0)+'px - 6px);height:17px;display:flex;align-items:center;padding:0 5px;background:'+evBg(b.ev)+';border-left:3px solid '+evColor(b.ev)+';border-radius:3px;font-size:10.5px;color:var(--ink-2);cursor:grab;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;z-index:2" data-span="'+esc(b.ev.id||'')+'" data-sd="'+esc(spanOf(b.ev).s)+'" data-ed="'+esc(spanOf(b.ev).e)+'">'
-            + '<span data-resize="span-start" style="position:absolute;left:0;top:0;bottom:0;width:6px;cursor:ew-resize"></span>'
-            + esc(b.ev.title)
-            + '<span data-resize="span-end" style="position:absolute;right:0;top:0;bottom:0;width:6px;cursor:ew-resize"></span></div>';
+           const canSpan = !b.ev.repeat;
+           const clipL = spanOf(b.ev).s < days[0], clipR = spanOf(b.ev).e > days[N-1];
+           wh += '<div class="'+schedEventClass(b.ev,'wb-sched-span')+(canSpan?' wb-sched-date-resizable':'')+'" data-priority="'+schedPriority(b.ev)+'" data-done="'+String(!!b.ev.done)+'" draggable="true" data-drag-ev="'+esc(b.ev.id||'')+'" data-ev="'+esc(b.ev.id||'')+'" data-ev-date="'+esc(schedSelDate)+'" title="'+esc(b.ev.title)+'（'+esc(spanOf(b.ev).s)+' → '+esc(spanOf(b.ev).e)+(canSpan?'，拖动两侧绿色拉条调整覆盖日期':'')+'）" style="position:absolute;top:'+(4+b.lane*22)+'px;left:calc(52px + '+(b.c0*100/N)+'% - '+(b.c0*52/N)+'px + 3px);width:calc('+((b.c1-b.c0+1)*100/N)+'% - '+(52*0)+'px - 6px);height:19px;display:flex;align-items:center;padding:0 7px;font-size:10.5px;color:inherit;cursor:grab;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;z-index:2" data-span="'+esc(b.ev.id||'')+'" data-sd="'+esc(spanOf(b.ev).s)+'" data-ed="'+esc(spanOf(b.ev).e)+'">'
+            + (canSpan && !clipL ? spanResizeHandle('span-start') : '')
+            + '<span class="wb-sched-event-title">'+esc(b.ev.title)+'</span>'
+            + (canSpan && !clipR ? spanResizeHandle('span-end') : '') + '</div>';
         });
         wh += '</div>';
       }
 
       // 全天（无时间、非跨天）
-      wh += '<div style="display:grid;grid-template-columns:52px repeat(' + N + ',1fr);border-bottom:1px solid var(--line);background:#fdfdfc">';
+       wh += '<div style="display:grid;grid-template-columns:52px repeat(' + N + ',1fr);border-bottom:1px solid var(--line);background:var(--sched-span-bg)">';
       wh += '<span style="font-size:10px;color:var(--dim);text-align:right;padding:7px 6px 0 0">全天</span>';
       days.forEach(ds=>{
         const list = dayEvents(all, ds).filter(e=> !e.start && !isSpan(e));
-        wh += '<div data-drop-day="'+ds+'" style="min-height:28px;padding:3px 3px 4px;border-left:'+sep+'">'
-          + list.slice(0,3).map(e=>'<div draggable="true" data-drag-ev="'+esc(e.id||'')+'" data-ev="'+esc(e.id||'')+'" data-ev-date="'+ds+'" title="'+esc(e.title)+'" style="font-size:10.5px;line-height:1.5;background:'+evBg(e)+';border-left:2px solid '+evColor(e)+';border-radius:0 3px 3px 0;padding:1px 5px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;'+(e.done?'text-decoration:line-through;color:var(--dim);':'')+'">'+esc(e.title)+'</div>').join('')
+         wh += '<div data-drop-day="'+ds+'" style="min-height:28px;padding:3px 3px 4px;border-left:'+sep+'">'
+           + list.slice(0,3).map(e=>{
+               const canSpan = !e.repeat;
+               return '<div class="'+schedEventClass(e,'wb-sched-allday')+(canSpan?' wb-sched-date-resizable':'')+'" data-priority="'+schedPriority(e)+'" data-done="'+String(!!e.done)+'" draggable="true" data-drag-ev="'+esc(e.id||'')+'" data-ev="'+esc(e.id||'')+'" data-ev-date="'+ds+'" data-span="'+esc(e.id||'')+'" data-sd="'+esc(ds)+'" data-ed="'+esc(ds)+'" title="'+esc(e.title+(canSpan?'（拖动两侧绿色拉条调整覆盖日期）':''))+'">'
+                 + (canSpan ? spanResizeHandle('span-start') : '')
+                 + '<span class="wb-sched-event-title">'+esc(e.title)+'</span>'
+                 + (canSpan ? spanResizeHandle('span-end') : '') + '</div>';
+             }).join('')
           + '</div>';
       });
       wh += '</div>';
@@ -2092,7 +2177,7 @@
       days.forEach((ds)=>{
         const isT = ds===todayStr, past = ds < todayStr;
         const items = layoutDay(ds);
-        let col = '<div data-drop-day="'+ds+'" style="position:relative;height:'+gridH+'px;border-left:'+sep+';background:'+(isT?'#f7fcf9':'#fff')+';opacity:'+(past?0.62:1)+'">';
+         let col = '<div data-drop-day="'+ds+'" style="position:relative;height:'+gridH+'px;border-left:'+sep+';background:'+(past?'var(--sched-day-past)':isT?'var(--sched-day-today)':'var(--sched-day-bg)')+'">';
         for (let h=H0; h<H1; h++) {
           col += '<div data-drop-day="'+esc(ds)+'" data-time="'+String(h).padStart(2,'0')+':00" style="height:'+(PH/2)+'px;border-bottom:1px dashed var(--line-soft);cursor:crosshair"></div>';
           col += '<div data-drop-day="'+esc(ds)+'" data-time="'+String(h).padStart(2,'0')+':30" style="height:'+(PH/2)+'px;border-bottom:1px solid var(--line-soft);cursor:crosshair"></div>';
@@ -2100,13 +2185,12 @@
         items.forEach(it=>{
           const top = (it.s-H0*60)/60*PH + 1, hgt = Math.max(22, (it.en-it.s)/60*PH - 2);
           const ongoing = isOngoing(it.e, todayStr), selEv = schedSelEv === it.e.id;
-          const bar = ongoing ? 'var(--bad)' : evColor(it.e);
-          col += '<div draggable="true" data-drag-ev="'+esc(it.e.id||'')+'" data-ev="'+esc(it.e.id||'')+'" data-ev-date="'+ds+'" data-block="'+esc(it.e.id||'')+'" data-s="'+it.s+'" data-en="'+it.en+'" title="'+esc(it.e.title)+'" style="position:absolute;top:'+top+'px;height:'+hgt+'px;left:calc('+(it.lane*100/Math.max(1,it.n))+'% + 2px);width:calc('+(100/Math.max(1,it.n))+'% - 4px);background:'+evBg(it.e)+';border-left:3px solid '+bar+';border-radius:0 4px 4px 0;padding:2px 5px;font-size:10.5px;line-height:1.35;overflow:hidden;cursor:grab;'+(selEv?'box-shadow:0 0 0 1px var(--accent);':'')+(it.e.done?'text-decoration:line-through;color:var(--dim);':'')+'">'
+           col += '<div class="'+schedEventClass(it.e,'wb-sched-time-event')+(selEv?' is-selected':'')+(ongoing?' is-ongoing':'')+'" data-priority="'+schedPriority(it.e)+'" data-done="'+String(!!it.e.done)+'" data-ongoing="'+String(!!ongoing)+'" draggable="true" data-drag-ev="'+esc(it.e.id||'')+'" data-ev="'+esc(it.e.id||'')+'" data-ev-date="'+ds+'" data-block="'+esc(it.e.id||'')+'" data-s="'+it.s+'" data-en="'+it.en+'" title="'+esc(it.e.title)+'" style="position:absolute;top:'+top+'px;height:'+hgt+'px;left:calc('+(it.lane*100/Math.max(1,it.n))+'% + 2px);width:calc('+(100/Math.max(1,it.n))+'% - 4px);line-height:1.35;overflow:hidden;cursor:grab">'
             + '<div data-resize="start" style="position:absolute;top:0;left:0;right:0;height:5px;cursor:ns-resize"></div>'
-            + '<span style="display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(it.e.title)+'</span>'
-            + (hgt>34?'<span style="display:block;font-family:var(--mono);font-size:9px;color:var(--ink-2);opacity:.85">'+esc(it.e.start||'')+(it.e.end?'–'+esc(it.e.end):'')+(ongoing?' · 进行中':'')+'</span>':'')
+           + '<span class="wb-sched-event-title" style="display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(it.e.title)+'</span>'
+              + (hgt>34?'<span data-time-label style="display:block;font-family:var(--mono);font-size:9px;color:var(--ink-2);opacity:.85">'+esc(it.e.start||'')+(it.e.end?'–'+esc(it.e.end):'')+(ongoing?' · 进行中':'')+'</span>':'')
              + '<div data-resize="end" style="position:absolute;bottom:0;left:0;right:0;height:5px;cursor:ns-resize"></div>'
-             + '<span class="wb-time-resize-handle" data-resize="end" title="拖动调整持续时间" aria-label="拖动调整持续时间"><i></i></span>'
+              + '<span class="wb-time-resize-handle" data-resize="end" title="拖动右侧绿色拉条调整持续时间" aria-label="拖动右侧绿色拉条调整持续时间"></span>'
             + '</div>';
         });
         if (isT && showNow) col += '<div style="position:absolute;left:0;right:0;top:'+nowTop+'px;border-top:1.5px solid var(--bad);z-index:3;pointer-events:none"><span style="position:absolute;left:-3px;top:-4px;width:7px;height:7px;border-radius:999px;background:var(--bad)"></span></div>';
@@ -2225,6 +2309,8 @@
   }
   let dragId = '', dragOccurrenceDate = '';
   document.addEventListener('dragstart', (e)=>{
+    // 时间块可整体拖动改期，但右侧手柄必须始终保留给 pointer resize。
+    if (resizing || (e.target.closest && e.target.closest('[data-resize]'))) { e.preventDefault(); return; }
     const el = e.target.closest && e.target.closest('[data-drag-ev]');
     if (!el) return;
     dragId = el.getAttribute('data-drag-ev') || '';
@@ -2280,39 +2366,149 @@
   }
   let dragRangeStart = '';
   let resizing = null;
+  let resizePreviewEl = null;
+  function ensureResizePreview(e){
+    if (!resizePreviewEl) {
+      resizePreviewEl = document.createElement('div');
+      resizePreviewEl.className = 'wb-time-resize-preview';
+      resizePreviewEl.setAttribute('role','status');
+      document.body.appendChild(resizePreviewEl);
+    }
+    resizePreviewEl.style.left = Math.min(window.innerWidth-190, Math.max(4, e.clientX+12)) + 'px';
+    resizePreviewEl.style.top = Math.max(8,e.clientY-34) + 'px';
+    return resizePreviewEl;
+  }
+  function restoreSpanPreview(){
+    document.querySelectorAll('[data-orig-left]').forEach(el=>{
+      el.style.left = el.getAttribute('data-orig-left');
+      el.style.width = el.getAttribute('data-orig-width');
+      el.removeAttribute('data-orig-left');
+      el.removeAttribute('data-orig-width');
+    });
+  }
+  function clearResizePreview(){
+    if (resizePreviewEl) { resizePreviewEl.remove(); resizePreviewEl = null; }
+    document.querySelectorAll('.wb-time-resize-active').forEach(el=>el.classList.remove('wb-time-resize-active'));
+    document.querySelectorAll('.wb-span-preview-cell').forEach(el=>el.classList.remove('wb-span-preview-cell'));
+    restoreSpanPreview();
+  }
+  function dropDayAt(e){
+    const fromPoint = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = fromPoint && fromPoint.closest && fromPoint.closest('[data-drop-day]');
+    if (cell) return cell.getAttribute('data-drop-day') || '';
+    let best = '', bestDist = Infinity;
+    for (const candidate of document.querySelectorAll('[data-drop-day]')) {
+      const r = candidate.getBoundingClientRect();
+      if (e.clientY < r.top - 3 || e.clientY > r.bottom + 3) continue;
+      const dist = e.clientX < r.left ? r.left - e.clientX : (e.clientX > r.right ? e.clientX - r.right : 0);
+      if (dist < bestDist) { bestDist = dist; best = candidate.getAttribute('data-drop-day') || ''; }
+    }
+    return best;
+  }
+  function spanResizeTarget(r, ds){
+    if (!ds) return null;
+    const sd = r.kind === 'span-start' ? (ds <= r.ed ? ds : r.ed) : r.sd;
+    const ed = r.kind === 'span-start' ? r.ed : (ds >= r.sd ? ds : r.sd);
+    const days = Math.round((Date.parse(ed+'T12:00:00') - Date.parse(sd+'T12:00:00'))/86400000) + 1;
+    return { sd, ed, days:Number.isFinite(days) ? days : 1 };
+  }
+  function findSpanBar(r){
+    return Array.from(document.querySelectorAll('[data-span]')).find(el=>el.getAttribute('data-span')===r.id && el.getAttribute('data-sd')===r.sd && el.getAttribute('data-ed')===r.ed) || null;
+  }
+  function showSpanResizePreview(e){
+    const r = resizing;
+    const target = spanResizeTarget(r, dropDayAt(e));
+    if (!target) return;
+    const bar = findSpanBar(r);
+    if (bar) {
+      bar.classList.add('wb-time-resize-active');
+      const parent = bar.parentElement;
+      const cols = parent ? Array.from(parent.querySelectorAll(':scope > [data-drop-day]')) : [];
+      const i0 = cols.findIndex(c=>c.getAttribute('data-drop-day')===target.sd);
+      const i1 = cols.findIndex(c=>c.getAttribute('data-drop-day')===target.ed);
+      if (i0 >= 0 && i1 >= 0) {
+        if (!bar.hasAttribute('data-orig-left')) {
+          bar.setAttribute('data-orig-left', bar.style.left);
+          bar.setAttribute('data-orig-width', bar.style.width);
+        }
+        const pr = parent.getBoundingClientRect();
+        const left = cols[i0].getBoundingClientRect().left - pr.left + 3;
+        const right = cols[i1].getBoundingClientRect().right - pr.left - 3;
+        bar.style.left = left + 'px';
+        bar.style.width = Math.max(16, right - left) + 'px';
+      }
+    }
+    document.querySelectorAll('.wb-span-preview-cell').forEach(el=>el.classList.remove('wb-span-preview-cell'));
+    for (const cell of document.querySelectorAll('[data-drop-day]')) {
+      const ds = cell.getAttribute('data-drop-day');
+      if (ds >= target.sd && ds <= target.ed) cell.classList.add('wb-span-preview-cell');
+    }
+    const badge = ensureResizePreview(e);
+    badge.textContent = '覆盖 ' + target.sd.slice(5) + ' → ' + target.ed.slice(5) + ' · ' + target.days + ' 天';
+  }
+  function showResizePreview(e){
+    const r = resizing;
+    if (!r) return;
+    if (r.type === 'span') { showSpanResizePreview(e); return; }
+    if (r.type !== 'time') return;
+    const t = pointerSlot(e);
+    if (!t) return;
+    const [hh,mm] = t.split(':').map(Number), mins = hh*60+mm;
+    const start = r.kind === 'start' ? mins : r.s;
+    const end = r.kind === 'start' ? Math.max(mins+30,r.en) : Math.max(mins,r.s+30);
+    const block = Array.from(document.querySelectorAll('[data-block]')).find(el=>el.getAttribute('data-block')===r.id && (el.getAttribute('data-ev-date')||'')===(r.occurrenceDate||''));
+    if (block) {
+      const col = block.parentElement;
+      const halfHours = col ? col.querySelectorAll(':scope > [data-time]').length : 0;
+      const pxPerMinute = halfHours ? col.getBoundingClientRect().height/(halfHours*30) : 42/60;
+      block.classList.add('wb-time-resize-active');
+      block.style.top = (r.topPx + (start-r.s)*pxPerMinute) + 'px';
+      block.style.height = Math.max(22,(end-start)*pxPerMinute-2) + 'px';
+      const label = block.querySelector('[data-time-label]');
+      if (label) label.textContent = hm(start) + '–' + hm(end);
+    }
+    const badge = ensureResizePreview(e);
+    badge.textContent = '结束 ' + hm(end) + ' · ' + Math.max(0,end-start) + ' 分钟';
+  }
   document.addEventListener('pointerdown', (e)=>{
     const handle = e.target.closest && e.target.closest('[data-resize]');
     if (handle) {
       const kind = handle.getAttribute('data-resize');
       const block = handle.closest('[data-block]');
       const span = handle.closest('[data-span]');
-      if (block) resizing = { kind, id: block.getAttribute('data-block'), occurrenceDate:block.getAttribute('data-ev-date') || '', type:'time', s:Number(block.getAttribute('data-s')), en:Number(block.getAttribute('data-en')) };
-      else if (span) resizing = { kind, id: span.getAttribute('data-span'), type:'span', sd: span.getAttribute('data-sd'), ed: span.getAttribute('data-ed') };
+      if (block) resizing = { kind, id: block.getAttribute('data-block'), occurrenceDate:block.getAttribute('data-ev-date') || '', type:'time', s:Number(block.getAttribute('data-s')), en:Number(block.getAttribute('data-en')), topPx:parseFloat(block.style.top)||0 };
+      else if (span) resizing = { kind, id: span.getAttribute('data-span'), occurrenceDate:'', type:'span', sd: span.getAttribute('data-sd'), ed: span.getAttribute('data-ed') };
+      try { handle.setPointerCapture(e.pointerId); } catch(err){}
       e.stopPropagation(); e.preventDefault();
       return;
     }
     const t = e.target.closest && e.target.closest('[data-time]');
     if (t) { dragRangeStart = t.getAttribute('data-time'); e.preventDefault(); }
   });
+  document.addEventListener('pointermove', showResizePreview);
   document.addEventListener('pointerup', async (e)=>{
     if (resizing) {
-      const r = resizing; resizing = null;
+      const r = resizing; resizing = null; clearResizePreview();
       let payload = { id: r.id, occurrenceDate:r.occurrenceDate || '' };
       if (r.type === 'time') {
-        const t = pointerSlot(e); if (!t) return;
+        const t = pointerSlot(e); if (!t) { if (DATA) renderSchedule(DATA.cal,DATA.today); return; }
         const [hh,mm] = t.split(':').map(Number), mins = hh*60+mm;
         if (r.kind === 'start') { payload.start = t; payload.end = hm(Math.max(mins+30, r.en)); }
         else { payload.start = hm(Math.min(r.s, mins-30)); payload.end = hm(Math.max(mins, r.s+30)); }
       } else {
-        const cell = e.target.closest && e.target.closest('[data-drop-day]');
-        const ds = cell && cell.getAttribute('data-drop-day'); if (!ds) return;
-        if (r.kind === 'span-start') { payload.date = ds; payload.end_date = r.ed >= ds ? r.ed : ds; }
-        else { payload.date = r.sd; payload.end_date = ds >= r.sd ? ds : r.sd; }
+        const target = spanResizeTarget(r, dropDayAt(e));
+        if (!target) { if (DATA) renderSchedule(DATA.cal, DATA.today); return; }
+        payload = { id: r.id, date: target.sd, end_date: target.ed };
       }
       try {
         const resp = await fetch('/api/schedule/resize', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
-        if ((await resp.json()).ok) await loadData();
-      } catch(err){}
+        const d = await resp.json();
+        if (d.ok) await loadData();
+        else {
+          if (d.error && typeof window.wbToast === 'function') window.wbToast(d.error, 'error');
+          if (DATA) renderSchedule(DATA.cal, DATA.today);
+        }
+      } catch(err){ if (DATA) renderSchedule(DATA.cal,DATA.today); }
       return;
     }
     if (dragRangeStart) {
@@ -2368,6 +2564,7 @@
       if (d.ok) { $('#tkRecordId').value=''; $('#tkIn').value=''; $('#tkOut').value=''; $('#tkCacheR').value=''; $('#tkCacheW').value=''; $('#tkCost').value=''; $('#tkProvider').value=''; $('#tkModel').value=''; $('#tkExternalId').value=''; $('#tkNote').value=''; $('#cancelTokenEdit').hidden=true; $('#saveTokenBtn').textContent='保存记录'; await loadData(); }
     } catch(e){ hint.textContent = '保存失败：' + e.message; }
   });
+  document.addEventListener('pointercancel', ()=>{ resizing = null; dragRangeStart = ''; clearResizePreview(); if (DATA) renderSchedule(DATA.cal,DATA.today); });
   // 总览页行内快速添加（加到今天）
   async function ovQuickAdd(){
     const el = $('#ovQuickAdd'); if (!el) return;
@@ -2521,6 +2718,7 @@
     closeRail();
     document.querySelectorAll('[data-pageview]').forEach(el=> el.classList.toggle('on', el.getAttribute('data-pageview')===name));
     document.querySelectorAll('#sideNav button[data-page]').forEach(b=> b.classList.toggle('on', b.getAttribute('data-page')===name));
+    updateNavIndicator();
     try { localStorage.setItem('wb-page', name); } catch(e){}
     window.scrollTo({top:0});
   }

@@ -38,6 +38,7 @@
     return item;
   }
   const failW = error => toast(error?.message || String(error || '操作失败'), 'error');
+  window.wbToast = toast;
 
   async function loadSummary(){
     try { const result=await (await fetch('/api/workbench/summary',{cache:'no-store'})).json(); state.summaryText=result.text||''; }
@@ -371,7 +372,7 @@
     }catch(error){if(hint)hint.textContent='导入失败：'+error.message;}
   });
 
-  $wb('#wbDarkMode')?.addEventListener('change',async event=>{document.body.dataset.theme=event.target.checked?'dark':'light';try{await postW('/api/workbench/settings/save',{darkMode:event.target.checked});await loadData();}catch(error){failW(error);}});
+  $wb('#wbDarkMode')?.addEventListener('change',async event=>{document.body.classList.add('theme-shift');setTimeout(()=>document.body.classList.remove('theme-shift'),260);document.body.dataset.theme=event.target.checked?'dark':'light';try{await postW('/api/workbench/settings/save',{darkMode:event.target.checked});await loadData();}catch(error){failW(error);}});
   $wb('#wbNotifications')?.addEventListener('change',async event=>{try{if(event.target.checked){if(!('Notification'in window)){event.target.checked=false;throw new Error('当前浏览器不支持通知。');}let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();if(permission!=='granted'){event.target.checked=false;throw new Error('浏览器未允许通知；设置没有开启。');}}await postW('/api/workbench/settings/save',{notifications:event.target.checked});await loadData();}catch(error){failW(error);}});
   $wb('#wbNotifyToggle')?.addEventListener('click',async()=>{
     if(!('Notification'in window)){toast('当前浏览器不支持通知。','error');return;}

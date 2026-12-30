@@ -10,7 +10,10 @@ __pycache__/
 *.db
 *.sqlite
 *.sqlite3
+*.update-*
+*.part
 
 # Local backups and previews
 *.bak-*
 成品预览.png
+更新备份/

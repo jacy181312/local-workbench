@@ -1,7 +1,9 @@
 @echo off
+set "WB_DIR=%~dp0"
+if "%WB_DIR:~-1%"=="\" set "WB_DIR=%WB_DIR:~0,-1%"
 chcp 65001 >nul
 title 本地网页工作台
-cd /d "%~dp0"
+cd /d "%WB_DIR%"
 set "PYTHON=%WORKBENCH_PYTHON%"
 if not defined PYTHON set "PYTHON=python.exe"
 set "PYTHONW=%WORKBENCH_PYTHONW%"
@@ -16,7 +18,7 @@ if errorlevel 1 (
 if errorlevel 1 set "PYTHONW=%PYTHON%"
 "%PYTHON%" -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8766/', timeout=1)" >nul 2>&1
 if errorlevel 1 (
-  start "" /min "%PYTHONW%" -B -X utf8 "%~dp0serve.py" --port 8766
+  start "" /min "%PYTHONW%" -B -X utf8 "%WB_DIR%serve.py" --port 8766
   for /l %%i in (1,1,10) do (
     timeout /t 1 /nobreak >nul
     "%PYTHON%" -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8766/', timeout=1)" >nul 2>&1
