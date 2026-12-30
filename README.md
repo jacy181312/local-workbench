@@ -11,39 +11,6 @@
 - **Token 用量**：今天/本周/本月汇总，可按来源和模型查看输入、输出、缓存读写与费用估算。Command Code 和 OpenCode 为自动只读来源；Claude、Codex 和其他来源可通过表单记录或 JSON 导入。
 - **书架**：可选连接本机已登录的 Olib 兼容应用，搜索和下载由工作台后端代办；也可扫描配置的本地书架目录。
 
-## 页面演示
-
-下面的截图来自独立临时实例，内容均为虚构的演示项目、日程和 Token 记录，不包含实际工作台数据。
-
-### 总览
-
-![总览页：日程、项目进度和 Token 快览](docs/screenshots/overview.png)
-
-### 日程安排与编辑
-
-周/日时间块右侧的小拉条可以拖动调整结束时间；点击事项会打开完整编辑表单。
-
-![日程页：时间块和右侧时长拉条](docs/screenshots/schedule.png)
-
-![日程编辑：重要程度、备注、时间和所属项目](docs/screenshots/schedule-edit.png)
-
-### 本地项目总结
-
-![项目摘要：完成进度、下一步任务和关联信息](docs/screenshots/projects.png)
-
-### Token 来源与记录
-
-![Token 页：来源筛选、用量汇总和手动记录](docs/screenshots/tokens.png)
-
-### 工具与维护
-
-<details>
-<summary>展开查看工具页截图</summary>
-
-![工具页：快速收集、专注计时、开发者工具、代码片段和倒计时](docs/screenshots/tools.png)
-
-</details>
-
 ## 环境要求
 
 - Python 3.10 或更高版本。
