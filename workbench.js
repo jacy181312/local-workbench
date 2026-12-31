@@ -460,9 +460,28 @@
   $wb('#wbNewsUndo')?.addEventListener('click',async()=>{try{await postW('/api/news/undo',{items:state.lastUndo});state.lastUndo=[];syncBatchBar();await loadData();}catch(error){failW(error);}});
 
   const dialog=$wb('#wbSearchDialog'), searchInput=$wb('#wbSearchInput'), results=$wb('#wbSearchResults');
-  function openSearch(){if(!dialog)return;if(!dialog.open)dialog.showModal();searchInput.focus();searchInput.select();}
+  const searchCount=$wb('#wbSearchCount'), searchClear=$wb('#wbSearchClear');
+  const SEARCH_TYPES={schedule:'日程',news:'资讯',project:'项目',capture:'收集'};
+  let searchActive=-1, searchSeq=0;
+  function setSearchActive(index){
+    const buttons=results?[...results.querySelectorAll('[data-search-index]')]:[];
+    if(!buttons.length){searchActive=-1;return;}
+    searchActive=Math.max(0,Math.min(buttons.length-1,index));
+    buttons.forEach((button,i)=>{button.classList.toggle('is-active',i===searchActive);button.setAttribute('aria-selected',i===searchActive?'true':'false');});
+    buttons[searchActive].scrollIntoView({block:'nearest'});
+  }
+  function openSearch(){
+    if(!dialog)return;
+    if(!dialog.open)dialog.showModal();
+    searchActive=-1;searchSeq++;
+    if(searchClear)searchClear.hidden=!searchInput.value;
+    runSearch(searchInput.value);
+    searchInput.focus();searchInput.select();
+  }
   $wb('#wbSearchOpen')?.addEventListener('click',openSearch);
   $wb('#wbSearchClose')?.addEventListener('click',()=>dialog.close());
+  searchClear?.addEventListener('click',()=>{searchInput.value='';searchClear.hidden=true;searchSeq++;searchActive=-1;runSearch('');searchInput.focus();});
+  dialog?.addEventListener('close',()=>{searchActive=-1;});
   // ---- 刷新数据：加载态 / 防并发 / 离线失败可重试 ----
   const refreshBtn=$wb('#refreshBtn');
   function finishRefreshButton(ok){
@@ -541,18 +560,60 @@
       return;
     }
   });
-  async function runSearch(query){
-    if(!query.trim()){results.innerHTML='<p class="hint">输入关键词搜索日程、资讯、项目和快速收集。</p>';return;}
-    try{const result=await (await fetch('/api/workbench/search?q='+encodeURIComponent(query),{cache:'no-store'})).json();const rows=result.results||[];results.innerHTML=rows.length?rows.map((row,index)=>`<button class="wb-search-row" type="button" data-search-index="${index}"><b>${escW(row.title)}</b><small>${escW(({schedule:'日程',news:'资讯',project:'项目',capture:'快速收集'})[row.type]||row.type)} · ${escW(row.date||'')}</small></button>`).join(''):'<p class="empty">没有找到匹配内容。</p>';results._rows=rows;}
-    catch(error){results.innerHTML=`<p class="hint">搜索失败：${escW(error.message)}</p>`;}
+  const searchTerms = query => query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  function markText(text, terms){
+    const raw=String(text||''), patterns=terms.filter(Boolean).map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+    if(!patterns.length)return escW(raw);
+    return raw.split(new RegExp('('+patterns.join('|')+')','gi'))
+      .map((part,index)=>index%2?'<mark>'+escW(part)+'</mark>':escW(part)).join('');
   }
-  searchInput?.addEventListener('input',()=>{clearTimeout(state.searchTimer);state.searchTimer=setTimeout(()=>runSearch(searchInput.value),180);});
-  results?.addEventListener('click',event=>{
-    const button=event.target.closest('[data-search-index]'),row=button&&results._rows?.[Number(button.dataset.searchIndex)];if(!row)return;dialog.close();
+  function renderSearchRows(rows, terms){
+    if(!rows.length){results.innerHTML='<p class="empty">没有找到匹配内容，换个关键词试试。</p>';return;}
+    results.innerHTML=rows.map((row,index)=>{
+      const label=SEARCH_TYPES[row.type]||row.type;
+      const detail=row.note?markText(row.note,terms):label;
+      return `<button class="wb-search-row" type="button" role="option" data-search-index="${index}" data-type="${escW(row.type)}"><span class="wb-search-badge">${escW(label)}</span><span class="wb-search-body"><b>${markText(row.title,terms)}</b><small>${detail}</small></span>${row.date?`<span class="wb-search-date">${escW(row.date)}</span>`:''}</button>`;
+    }).join('');
+    results._rows=rows;setSearchActive(0);
+  }
+  async function runSearch(query){
+    const seq=++searchSeq, text=query.trim(), terms=searchTerms(text);
+    if(searchCount)searchCount.hidden=true;
+    if(searchClear)searchClear.hidden=!query;
+    if(!text){results.innerHTML='<p class="hint">输入关键词搜索日程、资讯、项目和快速收集。</p>';results._rows=[];searchActive=-1;return;}
+    results.innerHTML='<p class="hint">搜索中…</p>';
+    try{
+      const response=await fetch('/api/workbench/search?q='+encodeURIComponent(text),{cache:'no-store'});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const result=await response.json();
+      if(seq!==searchSeq)return;
+      const rows=result.results||[];
+      if(searchCount){searchCount.textContent=rows.length+' 条';searchCount.hidden=false;}
+      renderSearchRows(rows,terms);
+    }
+    catch(error){if(seq===searchSeq)results.innerHTML=`<p class="hint">搜索失败：${escW(error.message)}</p>`;}
+  }
+  searchInput?.addEventListener('input',()=>{clearTimeout(state.searchTimer);state.searchTimer=setTimeout(()=>runSearch(searchInput.value),160);});
+  searchInput?.addEventListener('keydown',event=>{
+    const buttons=results?[...results.querySelectorAll('[data-search-index]')]:[];
+    if(event.key==='ArrowDown'){event.preventDefault();if(buttons.length)setSearchActive(searchActive+1);}
+    else if(event.key==='ArrowUp'){event.preventDefault();if(buttons.length)setSearchActive(searchActive-1);}
+    else if(event.key==='Enter'&&buttons.length&&searchActive>=0){event.preventDefault();buttons[searchActive].click();}
+  });
+  function openSearchRow(row){
+    if(!row)return;dialog.close();
     if(row.type==='schedule'){showPage('sched');const eventRow=(DATA?.cal?.all||[]).find(item=>item.id===row.id);if(eventRow?.date){schedSelDate=eventRow.date;schedMonth=eventRow.date.slice(0,7);}schedSelEv=row.id;renderSchedule(DATA.cal,DATA.today);}
-     else if(row.type==='news'){showPage('news');const item=(DATA?.allNews||[]).find(news=>news.id===row.id);if(item)setNewsDate(item.date||'');$wb('#newsSearch').value=row.title;$wb('#newsSearch').dispatchEvent(new Event('input',{bubbles:true}));}
+    else if(row.type==='news'){showPage('news');const item=(DATA?.allNews||[]).find(news=>news.id===row.id);if(item)setNewsDate(item.date||'');$wb('#newsSearch').value=row.title;$wb('#newsSearch').dispatchEvent(new Event('input',{bubbles:true}));}
     else if(row.type==='project'){showPage('projects');$wb(`[data-project-card="${CSS.escape(row.id)}"]`)?.scrollIntoView({block:'center'});}
     else{showPage('tools');$wb('#wbCaptures')?.scrollIntoView({block:'center'});}
+  }
+  results?.addEventListener('click',event=>{
+    const button=event.target.closest('[data-search-index]');
+    if(button)openSearchRow(results._rows?.[Number(button.dataset.searchIndex)]);
+  });
+  results?.addEventListener('mousemove',event=>{
+    const button=event.target.closest('[data-search-index]');
+    if(button){const i=Number(button.dataset.searchIndex);if(i!==searchActive)setSearchActive(i);}
   });
 
   $wb('#wbToolsTitle')?.closest('.pageview')?.addEventListener('transitionend',()=>{});

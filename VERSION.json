@@ -1,6 +1,6 @@
 {
   "name": "local-workbench",
-  "version": "2026.12.30-r5",
+  "version": "2026.12.30-r7",
   "updateToolVersion": 1,
-  "notes": "日程任务条可见性、时间与覆盖日期拉条、统一颜色边框与安全更新流程"
+  "notes": "界面层级强化、全局搜索键盘导航与高亮、书架封面与每日下载额度"
 }

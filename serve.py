@@ -91,9 +91,12 @@ OLIB_DOMAINS = [
     "bookroom.lifestyle", "bibliotheca.world", "bibliotheca.study", "bibliotheca.lifestyle",
     "luto.top", "bibliotheca.life", "z-library.im", "9libmirror.tech", "bookorg.tech",
 ]
+OLIB_COVER_DOMAINS = OLIB_DOMAINS + ["z-library.se", "olibai.11xy.cn"]
 
 _book_dl_lock = threading.Lock()
 _book_dl_inflight = set()
+_cover_cache: dict[str, tuple[bytes, str]] = {}
+_cover_cache_lock = threading.Lock()
 
 
 def ensure_data() -> None:
@@ -1051,6 +1054,122 @@ def _olib_download_url(raw_url: str) -> str:
         raise ValueError("下载链接未通过安全校验。")
 
 
+def _olib_cover_url(raw_url: str, domain: str = "") -> str:
+    """只接受 olib 镜像/封面域名的 https 图片地址，相对路径按响应域名补齐。"""
+    value = str(raw_url or "").strip()
+    if not value:
+        return ""
+    if value.startswith("//"):
+        value = "https:" + value
+    elif value.startswith("/"):
+        if domain not in OLIB_COVER_DOMAINS:
+            return ""
+        value = "https://" + domain + value
+    try:
+        parsed = urllib.parse.urlparse(value)
+        host = (parsed.hostname or "").casefold().rstrip(".")
+        if parsed.scheme.casefold() != "https" or not host or parsed.username or parsed.password:
+            return ""
+        if not any(host == d or host.endswith("." + d) for d in OLIB_COVER_DOMAINS):
+            return ""
+        if parsed.port not in (None, 443):
+            return ""
+        return parsed.geturl()
+    except (TypeError, ValueError):
+        return ""
+
+
+def _olib_cover_proxy(raw_url: str, domain: str = "") -> str:
+    url = _olib_cover_url(raw_url, domain)
+    return "/api/book/cover?url=" + urllib.parse.quote(url, safe="") if url else ""
+
+
+def _olib_quota() -> dict | None:
+    """只读今天的下载额度（不读取或返回账号标识与密钥）。"""
+    cfg = _olib_cfg()
+    email = (cfg.get("user_email") or "").strip()
+    if not email or not OLIB_DB.exists():
+        return None
+    try:
+        con = sqlite3.connect(f"file:{OLIB_DB}?mode=ro", uri=True)
+        row = con.execute(
+            "select downloads_today, downloads_limit, last_active from users where email=?",
+            (email,),
+        ).fetchone()
+        if not row:
+            con.close()
+            return None
+        used, limit, last_active = int(row[0] or 0), int(row[1] or 0), str(row[2] or "")
+        today = date.today().isoformat()
+        if not str(last_active).startswith(today):
+            used = 0
+        recorded = con.execute(
+            "select count(distinct book_id) from download_records where downloaded_at >= ?",
+            (today,),
+        ).fetchone()
+        con.close()
+        if recorded and recorded[0]:
+            used = max(used, int(recorded[0]))
+        if limit <= 0:
+            return {"available": False, "limit": 0, "used": used, "remaining": 0, "today": today}
+        return {"available": True, "limit": limit, "used": used, "remaining": max(0, limit - used), "today": today}
+    except Exception:
+        return None
+
+
+def _olib_cover_map() -> dict[str, str]:
+    """从 olib 本地下载/收藏记录按书名建立封面代理路径索引。"""
+    if not OLIB_DB.exists():
+        return {}
+    try:
+        con = sqlite3.connect(f"file:{OLIB_DB}?mode=ro", uri=True)
+        rows = []
+        for table in ("download_records", "favorites"):
+            try:
+                rows.extend(con.execute(f"select title, cover from {table} where cover is not null and cover != ''").fetchall())
+            except sqlite3.Error:
+                continue
+        con.close()
+        out = {}
+        for title, cover in rows:
+            proxy = _olib_cover_proxy(cover)
+            if proxy and title:
+                out.setdefault(" ".join(str(title).split()).casefold(), proxy)
+        return out
+    except Exception:
+        return {}
+
+
+def _fetch_olib_cover(url: str) -> tuple[bytes, str]:
+    with _cover_cache_lock:
+        cached = _cover_cache.get(url)
+        if cached:
+            return cached
+    class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            if not _olib_cover_url(newurl):
+                raise urllib.error.HTTPError(req.full_url, code, "封面重定向未通过安全校验", headers, fp)
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+    opener = urllib.request.build_opener(_SafeRedirect)
+    req = urllib.request.Request(url, headers={
+        "Accept": "image/avif,image/webp,image/jpeg,image/png,image/*",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    })
+    with opener.open(req, timeout=12, context=ssl.create_default_context()) as resp:
+        ctype = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if not ctype.startswith("image/") and ctype != "application/octet-stream":
+            raise ValueError("封面内容不是图片")
+        body = resp.read(2 * 1024 * 1024 + 1)
+        if len(body) > 2 * 1024 * 1024 or not body:
+            raise ValueError("封面大小异常")
+    result = (body, ctype if ctype.startswith("image/") else "image/jpeg")
+    with _cover_cache_lock:
+        if len(_cover_cache) >= 120:
+            _cover_cache.clear()
+        _cover_cache[url] = result
+    return result
+
+
 def _olib_search(q: str, limit: int = 12) -> dict:
     q = (q or "").strip()
     if not q:
@@ -1088,7 +1207,7 @@ def _olib_search(q: str, limit: int = 12) -> dict:
                     "filesize": str(b.get("filesizeString") or b.get("filesize") or ""),
                     "year": str(b.get("year") or ""),
                     "language": str(b.get("language") or ""),
-                    "cover": str(b.get("cover") or ""),
+                    "cover": _olib_cover_proxy(b.get("cover"), domain),
                 })
             return {"ok": True, "query": q, "domain": domain, "items": out}
         except urllib.error.HTTPError as e:
@@ -1343,22 +1462,29 @@ def workbench_search(query: str) -> list:
     q = " ".join(str(query or "").split())[:100].casefold()
     if not q:
         return []
+    terms = q.split()
+    matches = lambda text: all(term in str(text or "").casefold() for term in terms)
+    def snippet(value, limit=110):
+        text = " ".join(str(value or "").split())
+        return text if len(text) <= limit else text[:limit - 1] + "…"
     hits = []
     for item in load_schedule():
         text = " ".join(str(item.get(k) or "") for k in ("title", "note", "projectId"))
-        if q in text.casefold():
-            hits.append({"type": "schedule", "id": item.get("id"), "title": item.get("title", ""), "date": item.get("date", ""), "note": item.get("note", "")})
+        if matches(text):
+            hits.append({"type": "schedule", "id": item.get("id"), "title": item.get("title", ""), "date": item.get("date", ""), "note": snippet(item.get("note", ""))})
     for item in load_news():
         text = " ".join(str(item.get(k) or "") for k in ("title", "summary", "source"))
-        if q in text.casefold():
-            hits.append({"type": "news", "id": item.get("id"), "title": item.get("title", ""), "date": item.get("date", ""), "url": item.get("url", "")})
+        if matches(text):
+            hits.append({"type": "news", "id": item.get("id"), "title": item.get("title", ""), "date": item.get("date", ""), "url": item.get("url", ""), "note": snippet(item.get("summary", ""))})
     features = load_features()
     for project in features.get("projects", []):
-        if q in json.dumps(project, ensure_ascii=False).casefold():
-            hits.append({"type": "project", "id": project.get("id"), "title": project.get("name", ""), "date": project.get("deadline", ""), "note": project.get("note", "")})
+        text = json.dumps(project, ensure_ascii=False)
+        if matches(text):
+            hits.append({"type": "project", "id": project.get("id"), "title": project.get("name", ""), "date": project.get("deadline", ""), "note": snippet(project.get("note", ""))})
     for item in features.get("captures", []):
-        if q in str(item.get("text") or "").casefold():
-            hits.append({"type": "capture", "id": item.get("id"), "title": item.get("text", ""), "date": item.get("created", "")[:10]})
+        text = str(item.get("text") or "")
+        if matches(text):
+            hits.append({"type": "capture", "id": item.get("id"), "title": snippet(text, 140), "date": item.get("created", "")[:10], "note": ""})
     return hits[:40]
 
 
@@ -1813,14 +1939,17 @@ def collect() -> dict:
             news_by_date[dk] = news_by_date.get(dk, 0) + 1
     # 书架：olib 下载目录（books/）+ 系统 Downloads 兜底，按修改时间倒序
     shelf, seen_names = [], set()
+    cover_map = _olib_cover_map()
     for base in [_olib_download_dir(), DOWNLOAD_DIR]:
         if not base.exists():
             continue
         for p in base.iterdir():
             if p.is_file() and p.suffix.lower() in (".epub", ".pdf", ".mobi", ".azw3", ".fb2") and p.name not in seen_names:
                 seen_names.add(p.name)
-                shelf.append({"name": p.name, "stem": p.stem, "ext": p.suffix.lower().lstrip("."),
+                stem = p.stem
+                shelf.append({"name": p.name, "stem": stem, "ext": p.suffix.lower().lstrip("."),
                               "sizeMB": round(p.stat().st_size / 1048576, 1),
+                              "cover": cover_map.get(" ".join(stem.split()).casefold(), ""),
                               "time": date.fromtimestamp(p.stat().st_mtime).isoformat()})
     shelf.sort(key=lambda x: x["time"], reverse=True)
     recent = shelf[:5]
@@ -1908,6 +2037,7 @@ def collect() -> dict:
         "recentDownloads": recent,
         "shelf": shelf,
         "olibAvailable": bool(_olib_user()[0]),
+        "olibQuota": _olib_quota(),
         "olibDownloadDir": "本机书架目录（跟随 olib 设置；未设置时使用工作台 books/）",
         "newsSettings": {k: settings[k] for k in news_feed.DEFAULTS},
         "newsCatalog": news_feed.CATALOG,
@@ -2055,6 +2185,25 @@ class Handler(BaseHTTPRequestHandler):
             token = self.headers.get("X-Vault-Token", "")
             obj, code = vault_list(token)
             self._json(obj, code=code)
+            return
+        if self.path.startswith("/api/book/cover"):
+            url = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("url", [""])[0]
+            safe_url = _olib_cover_url(url)
+            if not safe_url:
+                self.send_error(400, "cover url rejected")
+                return
+            try:
+                body, ctype = _fetch_olib_cover(safe_url)
+            except Exception:
+                self.send_error(502, "cover unavailable")
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
             return
         if self.path.startswith("/vendor/"):
             name = Path(self.path.split("?", 1)[0]).name
